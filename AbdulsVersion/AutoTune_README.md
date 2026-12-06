@@ -51,7 +51,7 @@ Keep `clipSeconds` in `split_song.m` at least as long as `recordSeconds` in `ayo
 | `keepVoiceOnTop` | `true` | lifts your voice where the piano gets louder |
 | `duckPianoDb` | `2` | how much the piano dips while you sing |
 
-## Anyomide's pitch detector, frame by frame
+## Ayomide's pitch detector, frame by frame
 - the prime-division sieve (`estimateF0`) and its scoring (`scoreCandidate`)
 - the least-squares refinement and the octave check
 - `spikeEnergyAndCenter` and `findTallestSpikeCenter`
