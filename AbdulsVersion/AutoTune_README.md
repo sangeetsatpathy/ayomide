@@ -1,7 +1,7 @@
 # Ayomide: Reference-Guided Auto-Tune
 
-- **Pitch detection:** `detectPitchContourSieve.m`, his `pitchDetect.m` (prime-division harmonic sieve), run frame by frame.
-- **Pitch shifting:** `formantShiftContour.m`, his `formant_shift.m` (Fourier bucket shift onto the original envelope), run frame by frame.
+- **Pitch detection:** `detectPitchContourSieve.m`, `pitchDetect.m` (prime-division harmonic sieve), run frame by frame.
+- **Pitch shifting:** `formantShiftContour.m`, `formant_shift.m` (Fourier bucket shift onto the original envelope), run frame by frame.
 
 ## Run order
 In MATLAB, set the current folder to this folder and run:
@@ -52,29 +52,26 @@ Keep `clipSeconds` in `split_song.m` at least as long as `recordSeconds` in `ayo
 | `duckPianoDb` | `2` | how much the piano dips while you sing |
 
 ## Anyomide's pitch detector, frame by frame
-These parts are his and **unchanged**:
 - the prime-division sieve (`estimateF0`) and its scoring (`scoreCandidate`)
 - the least-squares refinement and the octave check
 - `spikeEnergyAndCenter` and `findTallestSpikeCenter`
-- all of his parameters
 
 These were added around them:
 - 80 ms Hann windows every 10 ms, zero-padded to 2^15 points
-- one spike per spectral peak (`spikeMode = "peaks"`). His dead-zone search is still available with `struct("spikeMode","deadzone")`.
+- one spike per spectral peak (`spikeMode = "peaks"`). 
 - a voicing check: at least 60% of the energy must be explained, using at least 3 harmonics
-- `prevF0` carried from frame to frame, which turns his octave check on
+- `prevF0` carried from frame to frame, which turns octave check on
 - clean-up of octave jumps and short blips
 
-`struct("wholeFile", true)` reproduces his original single-FFT behavior.
+`struct("wholeFile", true)` reproduces original single-FFT behavior.
 
 ## Ayomide's formant shifter, frame by frame
-These parts are his:
 - **Buckets:** one bucket around each harmonic, with its peak value sampled.
 - **Envelope:** Lanczos sinc interpolation in dB (`lanczosA = 3`).
 - **Move and rescale:** each bucket is moved by whole bins, then its peak is rescaled onto the original envelope.
 - **Rebuild:** conjugate-symmetric spectrum, then inverse FFT.
 
-His helper functions `oneSidedToReal`, `sincEnvelope`, `lanczosKernel` and `normSinc` are copied unchanged.
+ Helper functions: `oneSidedToReal`, `sincEnvelope`, `lanczosKernel` and `normSinc` are copied unchanged.
 
 These were added:
 - overlapping 93 ms frames, each with its own pitch and shift
