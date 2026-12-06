@@ -15,6 +15,7 @@ pitchDetector = "autocorr"; % "autocorr" = detectPitchContour.m, "sieve" = detec
                             %   (the sieve is your pitchDetect.m: prime division, run frame by frame)
 pitchShifter = "psola";     % "psola"   = psolaShift (bottom of this file)
                             % "formant" = formantShiftContour.m (your formant_shift.m, frame by frame)
+                            %   "formant" (sangeetaudio) always uses the sieve pitch detector
 compareShifters = true;     % also save the OTHER shifter's version to Downloads to compare
 
 if pitchDetector == "sieve"
@@ -79,47 +80,28 @@ songVocals = songVocals(1:len);
 myVocals   = myVocals(1:len);
 fprintf("Aligned your take by %+.0f ms.\n", 1000 * offset / Fs);
 
-% 3. Pitch contours (10 ms frames, NaN = silence/unvoiced)
-[f0Song, tFrames] = detectPitch(songVocals, Fs);
-[f0Me, ~]         = detectPitch(myVocals, Fs);
+% 3-4. Pitch contours (10 ms frames, NaN = silence/unvoiced) and the correction curve
+[shift, f0Me, f0Song, tFrames] = correctionCurve(detectPitch, songVocals, myVocals, Fs, ...
+    snapToNotes, maxShiftSt, retuneMs);
 
-% 4. Correction curve in semitones, one value per frame
-noteSong = 69 + 12 * log2(f0Song / 440);              % her melody as MIDI note numbers
-noteSong = movmedian(noteSong, 11, "omitnan");        % ignore short piano-bleed blips
-noteSong = fillmissing(noteSong, "previous", "MaxGap", 30); % hold her note through 300 ms gaps
-if snapToNotes
-    noteSong = round(noteSong);
+% sangeetaudio (the formant shifter) always uses Sangeet's pitch detector (the sieve),
+% so both of its halves - pitch detection and Fourier shift - are his.
+needSangeet = pitchShifter == "formant" || compareShifters;
+if pitchDetector == "sieve"
+    shiftS = shift; f0MeS = f0Me; f0SongS = f0Song; tFramesS = tFrames;   % already the sieve
+elseif needSangeet
+    [shiftS, f0MeS, f0SongS, tFramesS] = correctionCurve(@detectPitchContourSieve, songVocals, myVocals, Fs, ...
+        snapToNotes, maxShiftSt, retuneMs);
 end
-noteMe = 69 + 12 * log2(f0Me / 440);
-
-shift = nan(size(noteMe));
-prev = 0; lastK = -inf;
-for k = 1:numel(noteMe)
-    if isnan(noteMe(k)) || isnan(noteSong(k))
-        continue;
-    end
-    if k - lastK > 20
-        prev = 0;              % new phrase: start from the nearest octave again
-    end
-    s = noteSong(k) - noteMe(k);
-    s = s - 12 * round((s - prev) / 12);  % stay in the same octave as the last frame (no octave flips)
-    if abs(s) > 7
-        s = s - 12 * round(s / 12);       % fold into your octave: correct notes, not octaves
-    end
-    shift(k) = s; prev = s; lastK = k;
-end
-% Only correct small misses. A gap bigger than maxShiftSt is usually a different note
-% you chose, or a piano note in her guide track, and forcing it sounds over-processed:
-% corrections fade out over the next semitone.
-shift = shift .* min(max(1 - (abs(shift) - maxShiftSt), 0), 1);
-shift = fillmissing(shift, "previous", "MaxGap", 30);
-shift(isnan(shift)) = 0;
-shift = movmean(shift, max(1, round(retuneMs / 10)));   % retune speed
 
 % 5. Pitch-shift your voice. Both shifters keep your vocal tone (formants):
 %    PSOLA re-spaces one-pulse grains in time; the formant shifter moves each harmonic
 %    in the spectrum and rescales it onto your original spectral envelope.
-shiftWith = @(name) shiftVoice(name, myVocals, Fs, tFrames, f0Me, shift);
+if needSangeet
+    shiftWith = @(name) shiftVoiceBoth(name, myVocals, Fs, tFrames, f0Me, shift, tFramesS, f0MeS, shiftS);
+else
+    shiftWith = @(name) shiftVoice(name, myVocals, Fs, tFrames, f0Me, shift);
+end
 tunedVocals = shiftWith(pitchShifter);
 
 % 6. Mix with the STEREO instrumental, level-matched, then export
@@ -166,6 +148,57 @@ if compareShifters
 end
 disp("Done! Playing autotuned_cover.wav.");
 
+
+% =====================================================================
+function y = shiftVoiceBoth(name, x, Fs, tF, f0, semis, tFS, f0S, semisS)
+% Formant shifter (sangeetaudio) gets the sieve's contour; PSOLA gets the main one.
+    if name == "formant"
+        y = shiftVoice(name, x, Fs, tFS, f0S, semisS);
+    else
+        y = shiftVoice(name, x, Fs, tF, f0, semis);
+    end
+end
+
+% =====================================================================
+function [shift, f0Me, f0Song, tFrames] = correctionCurve(detectPitch, songVocals, myVocals, Fs, ...
+    snapToNotes, maxShiftSt, retuneMs)
+% Steps 3-4: both pitch contours, then the correction in semitones per frame.
+[f0Song, tFrames] = detectPitch(songVocals, Fs);
+[f0Me, ~]         = detectPitch(myVocals, Fs);
+
+% 4. Correction curve in semitones, one value per frame
+noteSong = 69 + 12 * log2(f0Song / 440);              % her melody as MIDI note numbers
+noteSong = movmedian(noteSong, 11, "omitnan");        % ignore short piano-bleed blips
+noteSong = fillmissing(noteSong, "previous", "MaxGap", 30); % hold her note through 300 ms gaps
+if snapToNotes
+    noteSong = round(noteSong);
+end
+noteMe = 69 + 12 * log2(f0Me / 440);
+
+shift = nan(size(noteMe));
+prev = 0; lastK = -inf;
+for k = 1:numel(noteMe)
+    if isnan(noteMe(k)) || isnan(noteSong(k))
+        continue;
+    end
+    if k - lastK > 20
+        prev = 0;              % new phrase: start from the nearest octave again
+    end
+    s = noteSong(k) - noteMe(k);
+    s = s - 12 * round((s - prev) / 12);  % stay in the same octave as the last frame (no octave flips)
+    if abs(s) > 7
+        s = s - 12 * round(s / 12);       % fold into your octave: correct notes, not octaves
+    end
+    shift(k) = s; prev = s; lastK = k;
+end
+% Only correct small misses. A gap bigger than maxShiftSt is usually a different note
+% you chose, or a piano note in her guide track, and forcing it sounds over-processed:
+% corrections fade out over the next semitone.
+shift = shift .* min(max(1 - (abs(shift) - maxShiftSt), 0), 1);
+shift = fillmissing(shift, "previous", "MaxGap", 30);
+shift(isnan(shift)) = 0;
+shift = movmean(shift, max(1, round(retuneMs / 10)));   % retune speed
+end
 
 % =====================================================================
 function y = shiftVoice(name, x, Fs, tFrames, f0, semis)

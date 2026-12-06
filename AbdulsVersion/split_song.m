@@ -1,5 +1,5 @@
 % 1. Load your original stereo song and standardize to 44.1 kHz
-[song, FsOrig] = audioread("Super.m4a");
+[song, FsOrig] = audioread("AllIAsk.mp3");
 Fs = 44100;
 song = resample(song, Fs, FsOrig);
 

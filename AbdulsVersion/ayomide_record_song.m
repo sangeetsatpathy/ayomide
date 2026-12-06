@@ -5,7 +5,7 @@ recordSeconds = 30;
 
 % Play the singer-free backing track from split_song.m (run that first), NOT the
 % original song - otherwise her voice leaks into your mic and gets "auto-tuned" too.
-[backing, FsBacking] = audioread("Super.m4a");
+[backing, FsBacking] = audioread("AllIAsk.mp3");
 if FsBacking ~= Fs
     backing = resample(backing, Fs, FsBacking);
 end
