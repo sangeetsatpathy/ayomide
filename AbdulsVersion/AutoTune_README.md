@@ -1,6 +1,5 @@
 # Ayomide: Reference-Guided Auto-Tune
 
-This version uses only Sangeet's methods:
 - **Pitch detection:** `detectPitchContourSieve.m`, his `pitchDetect.m` (prime-division harmonic sieve), run frame by frame.
 - **Pitch shifting:** `formantShiftContour.m`, his `formant_shift.m` (Fourier bucket shift onto the original envelope), run frame by frame.
 
