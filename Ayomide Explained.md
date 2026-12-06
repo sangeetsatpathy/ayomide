@@ -8,7 +8,7 @@ Ayomide allows you to upload your favorite song, sing along with it, and after s
 
 ## Detecting Spike Regions
 
-![Original spectrum with detected spike windows, lowpassed spectrum, and high-pass stage 1](ayomide_images/spike-detection.png)
+![Original spectrum with detected spike windows, lowpassed spectrum, and high-pass stage 1](ayomide-images/spike-detection.png)
 
 The first plot shows the original frequency spectrum of an uploaded file of me singing a pitch for 5 seconds. The yellow highlights are the result of the algorithm to detect the spike ‘window’.
 
@@ -38,11 +38,11 @@ So how do we ‘score’ how well a proposed f₀ = c does?
 
 The idea of this score is to determine the energy we captured by our proposed plan, while also penalizing the spikes that we miss. Lambda is a parameter we set arbitrarily. We didn’t really need to tune it, because performance seemed adequate.
 
-![Detected f0 = 157.80 Hz: red dashed lines are predicted harmonics, green markers are matched spikes](ayomide_images/pitch-detection.png)
+![Detected f0 = 157.80 Hz: red dashed lines are predicted harmonics, green markers are matched spikes](ayomide-images/pitch-detection.png)
 
 ## Pitch Shifting Algorithm
 
-![Original note at 150 Hz, naive shift to 225 Hz (envelope stretches with the spikes, wrong), and formant-preserving shift to 225 Hz (envelope stays put, right)](ayomide_images/pitch-shift-concept.png)
+![Original note at 150 Hz, naive shift to 225 Hz (envelope stretches with the spikes, wrong), and formant-preserving shift to 225 Hz (envelope stays put, right)](ayomide-images/pitch-shift-concept.png)
 
 A person’s voice determines the ‘envelope’ around the harmonics. The act of changing ‘pitch’ means multiplying each of the harmonic’s frequencies by some scaling factor.
 
@@ -52,7 +52,7 @@ We instead need the last plot. So we run a windowed sinc interpolation on the or
 
 Then, from the scaled plot (the middle plot), we re-scale the magnitude for the harmonic to match the dashed orange line.
 
-![Original spectrum with harmonic samples and sinc envelope (f0 = 116.4 Hz), spikes moved ×1.25 without rescaling, and formant-preserving result with spikes rescaled onto the original envelope](ayomide_images/formant-shift-result.png)
+![Original spectrum with harmonic samples and sinc envelope (f0 = 116.4 Hz), spikes moved ×1.25 without rescaling, and formant-preserving result with spikes rescaled onto the original envelope](ayomide-images/formant-shift-result.png)
 
 Above is the output of our sinc interpolation.
 
