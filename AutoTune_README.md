@@ -1,15 +1,14 @@
-# sangeetaudio: Reference-Guided Auto-Tune
+# Ayomide: Reference-Guided Auto-Tune
 
-This version uses only Sangeet's methods:
-- **Pitch detection:** `detectPitchContourSieve.m`, his `pitchDetect.m` (prime-division harmonic sieve), run frame by frame.
-- **Pitch shifting:** `formantShiftContour.m`, his `formant_shift.m` (Fourier bucket shift onto the original envelope), run frame by frame.
+- **Pitch detection:** `detectPitchContourSieve.m`, `pitchDetect.m` (prime-division harmonic sieve), run frame by frame.
+- **Pitch shifting:** `formantShiftContour.m`, `formant_shift.m` (Fourier bucket shift onto the original envelope), run frame by frame.
 
 ## Run order
 In MATLAB, set the current folder to this folder and run:
 
 | Step | Script | Needs | Makes |
 |---|---|---|---|
-| 1 | `split_song` | `AllIAsk.mp3` | `song_vocals.wav` (her voice, the pitch guide) and `song_instrumental.wav` (stereo, singer removed) |
+| 1 | `split_song` | `AllIAsk.mp3` | `song_vocals.wav` (singers voice, the pitch guide) and `song_instrumental.wav` (stereo, singer removed) |
 | 2 | `ayomide_record_song` | `AllIAsk.mp3` | `my_vocals.wav` (your voice) |
 | 3 | `ayomide_play_song` | the three WAVs above | `autotuned_cover.wav` (plays it), plus files in Downloads |
 
@@ -19,26 +18,26 @@ Keep `clipSeconds` in `split_song.m` at least as long as `recordSeconds` in `ayo
 
 | File | What it does |
 |---|---|
-| `split_song.m` | removes the center-panned singer with a mid/side STFT, and keeps her voice as the pitch guide |
+| `split_song.m` | removes the center-panned singer with a mid/side STFT, and keeps singers voice as the pitch guide |
 | `ayomide_record_song.m` | plays the song in your headphones and records from the mic Windows is using |
 | `ayomide_play_song.m` | aligns your take, works out the corrections, retunes your voice, and mixes it with the instrumental |
-| `detectPitchContourSieve.m` | Sangeet's pitch detector: `[f0, tFrames] = detectPitchContourSieve(audio, Fs)`, a pitch every 10 ms, `NaN` where there is none |
-| `formantShiftContour.m` | Sangeet's pitch shifter: `y = formantShiftContour(x, Fs, tFrames, f0, semis)` |
+| `detectPitchContourSieve.m` | Ayomide's pitch detector: `[f0, tFrames] = detectPitchContourSieve(audio, Fs)`, a pitch every 10 ms, `NaN` where there is none |
+| `formantShiftContour.m` | Ayomide's pitch shifter: `y = formantShiftContour(x, Fs, tFrames, f0, semis)` |
 | `AllIAsk.mp3` | the song |
 
 ### What `ayomide_play_song` does
 1. Loads both vocal tracks. A 70 Hz high-pass removes rumble.
 2. **Aligns** your take with hers (±1.5 s) by matching the shape of the two melodies.
-3. Tracks both pitches with Sangeet's sieve.
+3. Tracks both pitches with Ayomide's sieve.
 4. **Works out the correction** in semitones per frame:
    - folded into your own octave, so it fixes notes, not octaves;
    - capped at `maxShiftSt`;
    - smoothed over `retuneMs`.
-5. **Shifts** your voice with Sangeet's formant shifter.
+5. **Shifts** your voice with Ayomide's formant shifter.
 6. **Mixes** your voice with the stereo instrumental: level-matched, kept above the piano, then soft-limited.
 7. **Saves to Downloads** (replaced on every run):
-   - `All I Ask - with autotune (sangeetaudio).wav` / `All I Ask - without autotune.wav`
-   - `All I Ask - my voice only, with autotune (sangeetaudio).wav` / `All I Ask - my voice only, without autotune.wav`
+   - `All I Ask - with autotune (Ayomide).wav` / `All I Ask - without autotune.wav`
+   - `All I Ask - my voice only, with autotune (Ayomide).wav` / `All I Ask - my voice only, without autotune.wav`
 
 ### Settings at the top of `ayomide_play_song.m`
 
@@ -52,30 +51,27 @@ Keep `clipSeconds` in `split_song.m` at least as long as `recordSeconds` in `ayo
 | `keepVoiceOnTop` | `true` | lifts your voice where the piano gets louder |
 | `duckPianoDb` | `2` | how much the piano dips while you sing |
 
-## Sangeet's pitch detector, frame by frame
-These parts are his and **unchanged**:
+## Ayomide's pitch detector, frame by frame
 - the prime-division sieve (`estimateF0`) and its scoring (`scoreCandidate`)
 - the least-squares refinement and the octave check
 - `spikeEnergyAndCenter` and `findTallestSpikeCenter`
-- all of his parameters
 
 These were added around them:
 - 80 ms Hann windows every 10 ms, zero-padded to 2^15 points
-- one spike per spectral peak (`spikeMode = "peaks"`). His dead-zone search is still available with `struct("spikeMode","deadzone")`.
+- one spike per spectral peak (`spikeMode = "peaks"`). 
 - a voicing check: at least 60% of the energy must be explained, using at least 3 harmonics
-- `prevF0` carried from frame to frame, which turns his octave check on
+- `prevF0` carried from frame to frame, which turns octave check on
 - clean-up of octave jumps and short blips
 
-`struct("wholeFile", true)` reproduces his original single-FFT behavior.
+`struct("wholeFile", true)` reproduces original single-FFT behavior.
 
-## Sangeet's formant shifter, frame by frame
-These parts are his:
+## Ayomide's formant shifter, frame by frame
 - **Buckets:** one bucket around each harmonic, with its peak value sampled.
 - **Envelope:** Lanczos sinc interpolation in dB (`lanczosA = 3`).
 - **Move and rescale:** each bucket is moved by whole bins, then its peak is rescaled onto the original envelope.
 - **Rebuild:** conjugate-symmetric spectrum, then inverse FFT.
 
-His helper functions `oneSidedToReal`, `sincEnvelope`, `lanczosKernel` and `normSinc` are copied unchanged.
+ Helper functions: `oneSidedToReal`, `sincEnvelope`, `lanczosKernel` and `normSinc` are copied unchanged.
 
 These were added:
 - overlapping 93 ms frames, each with its own pitch and shift
