@@ -9,7 +9,7 @@ In MATLAB, set the current folder to this folder and run:
 
 | Step | Script | Needs | Makes |
 |---|---|---|---|
-| 1 | `split_song` | `AllIAsk.mp3` | `song_vocals.wav` (her voice, the pitch guide) and `song_instrumental.wav` (stereo, singer removed) |
+| 1 | `split_song` | `AllIAsk.mp3` | `song_vocals.wav` (singers voice, the pitch guide) and `song_instrumental.wav` (stereo, singer removed) |
 | 2 | `ayomide_record_song` | `AllIAsk.mp3` | `my_vocals.wav` (your voice) |
 | 3 | `ayomide_play_song` | the three WAVs above | `autotuned_cover.wav` (plays it), plus files in Downloads |
 
@@ -19,7 +19,7 @@ Keep `clipSeconds` in `split_song.m` at least as long as `recordSeconds` in `ayo
 
 | File | What it does |
 |---|---|
-| `split_song.m` | removes the center-panned singer with a mid/side STFT, and keeps her voice as the pitch guide |
+| `split_song.m` | removes the center-panned singer with a mid/side STFT, and keeps singers voice as the pitch guide |
 | `ayomide_record_song.m` | plays the song in your headphones and records from the mic Windows is using |
 | `ayomide_play_song.m` | aligns your take, works out the corrections, retunes your voice, and mixes it with the instrumental |
 | `detectPitchContourSieve.m` | Ayomide's pitch detector: `[f0, tFrames] = detectPitchContourSieve(audio, Fs)`, a pitch every 10 ms, `NaN` where there is none |
